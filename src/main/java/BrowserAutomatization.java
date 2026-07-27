@@ -2,6 +2,7 @@ import com.google.gson.Gson;
 import com.google.gson.stream.JsonReader;
 import com.microsoft.playwright.*;
 import java.io.*;
+import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class BrowserAutomatization {
@@ -9,7 +10,12 @@ public class BrowserAutomatization {
     public static final String FILENAME = "SchoolCredentials.json";
     public static SchoolCredentials credentials;
     public static void DownloadPlan() {
-        try(InputStream in = BrowserAutomatization.class.getResourceAsStream(FILENAME)) {
+        //Sprawdzamy czy istnieje plik obok naszego jara
+        Path credentialsPath = Path.of(FILENAME);
+
+        try(InputStream in = Files.exists(credentialsPath) ?
+                Files.newInputStream(credentialsPath) :
+                BrowserAutomatization.class.getResourceAsStream(FILENAME)) {
             if(in == null)
                 throw new RuntimeException("Brak pliku "+FILENAME+" w katalogu resources.");
             Gson gson = new Gson();
@@ -17,8 +23,7 @@ public class BrowserAutomatization {
             if(credentials.password.isBlank() || credentials.login.isBlank()){
                 throw new RuntimeException("Brak danych");
             }
-        }
-        catch (IOException e) {
+        }catch (IOException e) {
             throw new RuntimeException(e);
         }
         try(Playwright playwright = Playwright.create();
