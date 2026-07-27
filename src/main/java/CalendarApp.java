@@ -22,6 +22,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
@@ -50,7 +52,11 @@ public class CalendarApp {
         return new AuthorizationCodeInstalledApp(flow, receiver).authorize("user");
     }
     public static void syncCalendar(ICalendar Icalendar) {
-        try(InputStream optionsStream = CalendarApp.class.getResourceAsStream("options.json")) {
+        //Check if options file is next to jar
+        Path optionsPath = Path.of("options.json");
+        try(InputStream optionsStream = Files.exists(optionsPath) ?
+                Files.newInputStream(optionsPath):
+                CalendarApp.class.getResourceAsStream("options.json")) {
             if(optionsStream == null)
                 throw new RuntimeException("Brak pliku options.json w katalogu resources.");
             Gson gson = new Gson();
