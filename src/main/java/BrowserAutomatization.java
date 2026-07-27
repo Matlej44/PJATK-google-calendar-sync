@@ -37,13 +37,13 @@ public class BrowserAutomatization {
             page.waitForURL("https://planzajec.pjwstk.edu.pl/TwojPlan.aspx");
 
             Download download = page.waitForDownload(() -> page.click("#ctl00_ContentPlaceHolder1_DedykowanyPlanStudenta_CalendarICalExportButton_input"));
-            Path path = Path.of("src/main/resources/plan.ics");
+            Path path = Path.of("plan.ics");
             System.out.println(path);
             download.saveAs(path);
         }
     }
     public static void RemovePlan() {
-        File file = new File("src/main/resources/plan.ics");
+        File file = new File("/plan.ics");
         file.delete();
     }
 }

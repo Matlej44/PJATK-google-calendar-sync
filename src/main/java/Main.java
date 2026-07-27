@@ -8,7 +8,7 @@ public class Main {
     public static ICalendar calendar;
     public static void main(String[] args) {
         BrowserAutomatization.DownloadPlan();
-        File ics = new File("src/main/resources/plan.ics");
+        File ics = new File("plan.ics");
         try {
             List<ICalendar> iCalendarList = Biweekly.parse(ics).all();
             calendar = iCalendarList.get(0);
