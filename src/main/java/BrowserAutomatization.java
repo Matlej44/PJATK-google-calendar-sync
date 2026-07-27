@@ -43,7 +43,7 @@ public class BrowserAutomatization {
         }
     }
     public static void RemovePlan() {
-        File file = new File("/plan.ics");
+        File file = new File("plan.ics");
         file.delete();
     }
 }
