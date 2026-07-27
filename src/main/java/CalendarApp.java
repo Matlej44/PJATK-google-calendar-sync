@@ -51,7 +51,7 @@ public class CalendarApp {
     }
     public static void syncCalendar(ICalendar Icalendar) {
         try(InputStream optionsStream = CalendarApp.class.getResourceAsStream("options.json")) {
-            if(options == null)
+            if(optionsStream == null)
                 throw new RuntimeException("Brak pliku options.json w katalogu resources.");
             Gson gson = new Gson();
             options = gson.fromJson(new JsonReader(new InputStreamReader(optionsStream)), Options.class);
