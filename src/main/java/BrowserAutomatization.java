@@ -12,12 +12,12 @@ public class BrowserAutomatization {
     public static void DownloadPlan() {
         //Sprawdzamy czy istnieje plik obok naszego jara
         Path credentialsPath = Path.of(FILENAME);
-
-        try(InputStream in = Files.exists(credentialsPath) ?
-                Files.newInputStream(credentialsPath) :
-                BrowserAutomatization.class.getResourceAsStream(FILENAME)) {
+        if (!credentialsPath.toFile().exists()) {
+            throw new RuntimeException("Brak pliku "+FILENAME+" w katalogu Main.");
+        }
+        try(InputStream in = Files.newInputStream(credentialsPath)) {
             if(in == null)
-                throw new RuntimeException("Brak pliku "+FILENAME+" w katalogu resources.");
+                throw new RuntimeException("Brak pliku "+FILENAME+" w katalogu Main.");
             Gson gson = new Gson();
             credentials = gson.fromJson(new JsonReader(new InputStreamReader(in)), SchoolCredentials.class);
             if(credentials.password.isBlank() || credentials.login.isBlank()){
