@@ -7,6 +7,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleAuthorizationCodeFlow;
 import com.google.api.client.googleapis.auth.oauth2.GoogleClientSecrets;
 import com.google.api.client.googleapis.javanet.GoogleNetHttpTransport;
 import com.google.api.client.http.HttpTransport;
+import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.gson.GsonFactory;
 import com.google.api.client.util.DateTime;
 import com.google.api.client.util.store.FileDataStoreFactory;
@@ -66,14 +67,12 @@ public class CalendarApp {
         }
 
         try {
-            HttpTransport httpTransport = GoogleNetHttpTransport.newTrustedTransport();
+            NetHttpTransport httpTransport = new NetHttpTransport();
             Calendar calendar = new Calendar.Builder(httpTransport, JSON_FACTORY, getCredentials(httpTransport))
                     .setApplicationName(APPLICATION_NAME).build();
 
             syncCalendar(calendar, options.calendarId, Icalendar);
 
-        } catch (GeneralSecurityException e) {
-            throw new RuntimeException(e);
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -159,7 +158,7 @@ public class CalendarApp {
                 if (hex.length() == 1) hexString.append('0');
                 hexString.append(hex);
             }
-            return hexString.toString().substring(0, 32);
+            return hexString.substring(0, 32);
         } catch (NoSuchAlgorithmException e) {
             return String.valueOf(rawKey.hashCode());
         }

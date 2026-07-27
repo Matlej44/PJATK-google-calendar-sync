@@ -11,7 +11,7 @@ public class Main {
         File ics = new File("plan.ics");
         try {
             List<ICalendar> iCalendarList = Biweekly.parse(ics).all();
-            calendar = iCalendarList.get(0);
+            calendar = iCalendarList.getFirst();
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
