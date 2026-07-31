@@ -4,6 +4,8 @@ target/
 !**/src/test/**/target/
 /src/main/resources/credentials.json
 tokens/*
+SchoolCredentials.json
+src/main/resources/options.json
 
 ### IntelliJ IDEA ###
 .idea/modules.xml
