@@ -15,12 +15,10 @@ public class Main {
             List<ICalendar> iCalendarList = Biweekly.parse(ics).all();
             calendar = iCalendarList.getFirst();
         } catch (IOException e) {
-            LoggingService.logToFile("Error while reading file: " + e.getMessage());
-            throw new RuntimeException("Error while reading file: " + e.getMessage());
+            LoggingService.logErrorToFile("Error while reading file: " + e.getMessage());
         }
         if (calendar == null){
-            LoggingService.logToFile("Failed to find calendar");
-            throw new RuntimeException("Failed to find calendar");
+            LoggingService.logErrorToFile("Failed to find calendar");
         }
 
         CalendarApp.syncCalendar(calendar);
