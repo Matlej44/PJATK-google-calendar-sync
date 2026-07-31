@@ -40,8 +40,9 @@ public class CalendarApp {
 
     public static Credential getCredentials(final HttpTransport httpTransport) throws IOException, RuntimeException {
         InputStream in = CalendarApp.class.getResourceAsStream("/credentials.json");
-        if(in == null)
-            throw new RuntimeException("Credentials not found");
+        if(in == null){
+            LoggingService.logErrorToFile("Credentials not found");
+        }
         GoogleClientSecrets clientSecrets = GoogleClientSecrets.load(JSON_FACTORY, new InputStreamReader(in));
         GoogleAuthorizationCodeFlow flow = new GoogleAuthorizationCodeFlow.Builder(
                 httpTransport, JSON_FACTORY, clientSecrets, SCOPES
@@ -58,11 +59,13 @@ public class CalendarApp {
                 Files.newInputStream(optionsPath):
                 CalendarApp.class.getResourceAsStream("options.json")) {
             if(optionsStream == null)
-                throw new RuntimeException("Brak pliku options.json w katalogu resources.");
+            {
+                LoggingService.logErrorToFile("File options.json not found.");
+            }
             Gson gson = new Gson();
             options = gson.fromJson(new JsonReader(new InputStreamReader(optionsStream)), Options.class);
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            LoggingService.logErrorToFile("Error while reading file: " + e.getMessage());
         }
 
         try {
@@ -73,12 +76,13 @@ public class CalendarApp {
             syncCalendar(calendar, options.calendarId, Icalendar);
 
         } catch (IOException e) {
-            throw new RuntimeException(e);
+            LoggingService.logErrorToFile("Error while reading file: " + e.getMessage());
         }
     }
     public static void syncCalendar(Calendar calendar, String calendarId, ICalendar iCalendar) {
         try {
-            System.out.println("Rozpoczynanie synchronizacji z Google Calendar...");
+            LoggingService.logToFile("Starting synchronization with Google Calendar...");
+            System.out.println("Starting synchronization with Google Calendar...");
 
             Map<String, Event> existingEventsByHash = new HashMap<>();
             String pageToken = null;
@@ -103,7 +107,9 @@ public class CalendarApp {
                 pageToken = events.getNextPageToken();
             } while (pageToken != null);
 
-            System.out.println("Pobrano istniejących wydarzeń w Google: " + existingEventsByHash.size());
+            LoggingService.logToFile("Downloaded " + existingEventsByHash.size() + " existing events from Google Calendar.");
+            System.out.println("Downloaded " + existingEventsByHash.size() + " existing events from Google Calendar.");
+
 
             int addedCount = 0;
             int skippedCount = 0;
@@ -127,16 +133,22 @@ public class CalendarApp {
             for (Event eventToDelete : existingEventsByHash.values()) {
                 calendar.events().delete(calendarId, eventToDelete.getId()).execute();
                 deletedCount++;
-                System.out.println("Usunięto odwołane/zmienione zajęcia: " + eventToDelete.getSummary());
+                LoggingService.logToFile("Deleted: " + eventToDelete.getSummary() + " | Hash: " + eventToDelete.getExtendedProperties().getPrivate().get("eventHash"));
+                System.out.println("Deleted event: " + eventToDelete.getSummary());
                 Thread.sleep(100);
             }
 
-            System.out.printf("%n=== ZAKOŃCZONO SYNCHRONIZACJĘ ===%n");
-            System.out.printf("Dodano nowych: %d | Pominięto bez zmian: %d | Usunięto odwołanych: %d%n",
+            LoggingService.logToFile("Synchronization completed.");
+            System.out.printf("%n=== Ended Synchronization ===%n");
+            LoggingService.logToFile(
+                    String.format("Summary: Added: %d | Skipped: %d | Deleted: %d%n"
+                            , addedCount, skippedCount, deletedCount));
+
+            System.out.printf("Added new: %d | Skipped: %d | Deleted: %d%n",
                     addedCount, skippedCount, deletedCount);
 
         } catch (Exception e) {
-            throw new RuntimeException("Błąd podczas synchronizacji planu", e);
+            LoggingService.logErrorToFile("Error while synchronizing the calendar: "+ e.getMessage());
         }
     }
 
@@ -184,6 +196,7 @@ public class CalendarApp {
         )));
 
         Event inserted = calendar.events().insert(calendarId, event).execute();
+        LoggingService.logToFile("Added: " + inserted.getSummary() + " | Hash: " + eventHash);
         System.out.println("Dodano: " + inserted.getSummary() + " | Hash: " + eventHash);
     }
 }
