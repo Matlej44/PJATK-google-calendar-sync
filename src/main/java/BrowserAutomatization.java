@@ -10,20 +10,24 @@ public class BrowserAutomatization {
     public static final String FILENAME = "SchoolCredentials.json";
     public static SchoolCredentials credentials;
     public static void DownloadPlan() {
-        //Sprawdzamy czy istnieje plik obok naszego jara
         Path credentialsPath = Path.of(FILENAME);
         if (!credentialsPath.toFile().exists()) {
-            throw new RuntimeException("Brak pliku "+FILENAME+" w katalogu Main.");
+            LoggingService.logToFile("Missing file "+FILENAME+" next to jar.");
+            throw new RuntimeException("Missing file "+FILENAME+" next to jar.");
         }
         try(InputStream in = Files.newInputStream(credentialsPath)) {
-            if(in == null)
-                throw new RuntimeException("Brak pliku "+FILENAME+" w katalogu Main.");
+            if(in == null){
+                LoggingService.logToFile("Missing file "+FILENAME+" next to jar.");
+                throw new RuntimeException("Missing file "+FILENAME+" next to jar.");
+            }
             Gson gson = new Gson();
             credentials = gson.fromJson(new JsonReader(new InputStreamReader(in)), SchoolCredentials.class);
             if(credentials.password.isBlank() || credentials.login.isBlank()){
-                throw new RuntimeException("Brak danych");
+                LoggingService.logToFile("Missing credentials in "+FILENAME+" next to jar.");
+                throw new RuntimeException("Missing credentials in "+FILENAME+" next to jar.");
             }
         }catch (IOException e) {
+            LoggingService.logToFile("Error while reading file: " + e.getMessage());
             throw new RuntimeException(e);
         }
         try(Playwright playwright = Playwright.create();
@@ -38,7 +42,6 @@ public class BrowserAutomatization {
 
             Download download = page.waitForDownload(() -> page.click("#ctl00_ContentPlaceHolder1_DedykowanyPlanStudenta_CalendarICalExportButton_input"));
             Path path = Path.of("plan.ics");
-            System.out.println(path);
             download.saveAs(path);
         }
     }
