@@ -31,4 +31,8 @@ public class LoggingService {
             throw new RuntimeException("Could not write to log file:");
         }
     }
+    public static void logErrorToFile(String message) {
+        logToFile("ERROR: " + message);
+        throw new RuntimeException("ERROR: " + message);
+    }
 }
