@@ -6,6 +6,7 @@ target/
 tokens/*
 SchoolCredentials.json
 src/main/resources/options.json
+logs/*
 
 ### IntelliJ IDEA ###
 .idea/modules.xml
