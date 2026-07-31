@@ -22,7 +22,7 @@ public class LoggingService {
         }
     }
     public static void logToFile(String message) {
-
+        message = message.replace("\n", "\n\t");
         Path path = Paths.get(LOG_FOLDER, LOG_FILE_NAME);
         String logEntry = String.format("%s: %s%n", ZonedDateTime.now(ZoneOffset.UTC), message);
         try {
