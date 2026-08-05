@@ -31,7 +31,7 @@ public class BrowserAutomatization {
             throw new RuntimeException(e);
         }
         try(Playwright playwright = Playwright.create();
-            Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(false))) {
+            Browser browser = playwright.chromium().launch()) {
             Page page = browser.newPage();
             page.navigate(URL);
             page.fill("#ContentPlaceHolder1_Login1_UserName", credentials.login);
