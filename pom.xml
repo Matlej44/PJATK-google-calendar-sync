@@ -5,7 +5,7 @@
     <modelVersion>4.0.0</modelVersion>
 
     <groupId>pjatk.tpo</groupId>
-    <artifactId>Plan_zajec_v2</artifactId>
+    <artifactId>Plan_zajec</artifactId>
     <version>1.0-SNAPSHOT</version>
 
     <properties>
