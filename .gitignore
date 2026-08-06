@@ -5,6 +5,7 @@ target/
 /src/main/resources/credentials.json
 tokens/*
 SchoolCredentials.json
+options.json
 src/main/resources/options.json
 logs/*
 
