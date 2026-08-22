@@ -1,3 +1,4 @@
+import Services.*;
 import biweekly.Biweekly;
 import biweekly.ICalendar;
 import java.io.File;
@@ -7,21 +8,22 @@ import java.util.List;
 public class Main {
     public static ICalendar calendar;
     public static void main(String[] args) {
-        LoggingService.checkIfFolderExists();
+        Logger logger = new LoggingService();
 
-        BrowserAutomatization.DownloadPlan();
+        PlanDownloader downloader = new BrowserAutomatization(logger);
+        downloader.downloadPlan();
         File ics = new File("plan.ics");
         try {
             List<ICalendar> iCalendarList = Biweekly.parse(ics).all();
             calendar = iCalendarList.getFirst();
         } catch (IOException e) {
-            LoggingService.logErrorToFile("Error while reading file: " + e.getMessage());
+            logger.logErrorToFile("Error while reading file: " + e.getMessage());
         }
         if (calendar == null){
-            LoggingService.logErrorToFile("Failed to find calendar");
+            logger.logErrorToFile("Failed to find calendar");
         }
-
-        CalendarApp.syncCalendar(calendar);
-        BrowserAutomatization.RemovePlan();
+        CalendarSyncer syncer = new CalendarApp(logger);
+        syncer.syncCalendar(calendar);
+        downloader.removePlan();
     }
 }

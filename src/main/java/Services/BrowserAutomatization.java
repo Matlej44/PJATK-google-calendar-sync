@@ -1,3 +1,6 @@
+package Services;
+
+import Models.SchoolCredentials;
 import com.google.gson.Gson;
 import com.google.gson.stream.JsonReader;
 import com.microsoft.playwright.*;
@@ -5,29 +8,33 @@ import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
-public class BrowserAutomatization {
+public class BrowserAutomatization implements PlanDownloader{
     public static final String URL = "https://planzajec.pjwstk.edu.pl/Logowanie.aspx";
     public static final String FILENAME = "SchoolCredentials.json";
     public static SchoolCredentials credentials;
-    public static void DownloadPlan() {
+    public Logger logger;
+    public BrowserAutomatization(Logger logger) {
+        this.logger = logger;
+    }
+    public void downloadPlan() {
         Path credentialsPath = Path.of(FILENAME);
         if (!credentialsPath.toFile().exists()) {
-            LoggingService.logToFile("Missing file "+FILENAME+" next to jar.");
+            logger.logToFile("Missing file "+FILENAME+" next to jar.");
             throw new RuntimeException("Missing file "+FILENAME+" next to jar.");
         }
         try(InputStream in = Files.newInputStream(credentialsPath)) {
             if(in == null){
-                LoggingService.logToFile("Missing file "+FILENAME+" next to jar.");
+                logger.logToFile("Missing file "+FILENAME+" next to jar.");
                 throw new RuntimeException("Missing file "+FILENAME+" next to jar.");
             }
             Gson gson = new Gson();
             credentials = gson.fromJson(new JsonReader(new InputStreamReader(in)), SchoolCredentials.class);
             if(credentials.password.isBlank() || credentials.login.isBlank()){
-                LoggingService.logToFile("Missing credentials in "+FILENAME+" next to jar.");
+                logger.logToFile("Missing credentials in "+FILENAME+" next to jar.");
                 throw new RuntimeException("Missing credentials in "+FILENAME+" next to jar.");
             }
         }catch (IOException e) {
-            LoggingService.logToFile("Error while reading file: " + e.getMessage());
+            logger.logToFile("Error while reading file: " + e.getMessage());
             throw new RuntimeException(e);
         }
         try(Playwright playwright = Playwright.create();
@@ -48,12 +55,12 @@ public class BrowserAutomatization {
                     break;
                 } catch (TimeoutError error) {
                     System.out.println("Failed to load URL: " + error.getMessage());
-                    LoggingService.logToFile("Failed to load URL: " + error.getMessage());
+                    logger.logToFile("Failed to load URL: " + error.getMessage());
                     if (page.getByText("Błędny login lub hasło. Spróbuj ponownie.").isVisible()) {
-                        LoggingService.logErrorToFile("Credentials in file are not correct. Change to correct credentials.");
+                        logger.logErrorToFile("Credentials in file are not correct. Change to correct credentials.");
                     }
                     if (attempts == retries){
-                        LoggingService.logErrorToFile("Failed to load URL in 5s. Ending Program.");
+                        logger.logErrorToFile("Failed to load URL in 5s. Ending Program.");
                     }
                 }
                 attempts++;
@@ -67,7 +74,7 @@ public class BrowserAutomatization {
             download.saveAs(path);
         }
     }
-    public static void RemovePlan() {
+    public void removePlan() {
         File file = new File("plan.ics");
         file.delete();
     }

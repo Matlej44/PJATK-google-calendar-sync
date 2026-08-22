@@ -1,3 +1,6 @@
+package Services;
+
+import Models.Options;
 import biweekly.ICalendar;
 import biweekly.component.VEvent;
 import com.google.api.client.auth.oauth2.Credential;
@@ -30,18 +33,22 @@ import java.security.NoSuchAlgorithmException;
 import java.util.*;
 
 
-public class CalendarApp {
+public class CalendarApp implements CalendarSyncer{
     public static final String APPLICATION_NAME = "Java Google Calendar Integration";
     public static final GsonFactory JSON_FACTORY = GsonFactory.getDefaultInstance();
     public static final List<String> SCOPES = Collections.singletonList(CalendarScopes.CALENDAR);
     private static final String TOKENS_DIRECTORY_PATH = "tokens";
     private static final String APP_ORIGIN = "PJATK_SYNC_APP";
     private static Options options;
+    private Logger logger;
+    public CalendarApp(Logger logger) {
+        this.logger = logger;
+    }
 
-    public static Credential getCredentials(final HttpTransport httpTransport) throws IOException, RuntimeException {
+    public Credential getCredentials(final HttpTransport httpTransport) throws IOException, RuntimeException {
         InputStream in = CalendarApp.class.getResourceAsStream("/credentials.json");
         if(in == null){
-            LoggingService.logErrorToFile("Credentials not found");
+            logger.logErrorToFile("Credentials not found");
         }
         GoogleClientSecrets clientSecrets = GoogleClientSecrets.load(JSON_FACTORY, new InputStreamReader(in));
         GoogleAuthorizationCodeFlow flow = new GoogleAuthorizationCodeFlow.Builder(
@@ -52,7 +59,7 @@ public class CalendarApp {
         LocalServerReceiver receiver = new LocalServerReceiver.Builder().setPort(8888).build();
         return new AuthorizationCodeInstalledApp(flow, receiver).authorize("user");
     }
-    public static void syncCalendar(ICalendar Icalendar) {
+    public void syncCalendar(ICalendar Icalendar) {
         //Check if options file is next to jar
         Path optionsPath = Path.of("options.json");
         try(InputStream optionsStream = Files.exists(optionsPath) ?
@@ -60,12 +67,12 @@ public class CalendarApp {
                 CalendarApp.class.getResourceAsStream("options.json")) {
             if(optionsStream == null)
             {
-                LoggingService.logErrorToFile("File options.json not found.");
+                logger.logErrorToFile("File options.json not found.");
             }
             Gson gson = new Gson();
             options = gson.fromJson(new JsonReader(new InputStreamReader(optionsStream)), Options.class);
         } catch (IOException e) {
-            LoggingService.logErrorToFile("Error while reading file: " + e.getMessage());
+            logger.logErrorToFile("Error while reading file: " + e.getMessage());
         }
 
         try {
@@ -76,12 +83,12 @@ public class CalendarApp {
             syncCalendar(calendar, options.calendarId, Icalendar);
 
         } catch (IOException e) {
-            LoggingService.logErrorToFile("Error while reading file: " + e.getMessage());
+            logger.logErrorToFile("Error while reading file: " + e.getMessage());
         }
     }
-    public static void syncCalendar(Calendar calendar, String calendarId, ICalendar iCalendar) {
+    public void syncCalendar(Calendar calendar, String calendarId, ICalendar iCalendar) {
         try {
-            LoggingService.logToFile("Starting synchronization with Google Calendar...");
+            logger.logToFile("Starting synchronization with Google Calendar...");
             System.out.println("Starting synchronization with Google Calendar...");
 
             Map<String, Event> existingEventsByHash = new HashMap<>();
@@ -107,7 +114,7 @@ public class CalendarApp {
                 pageToken = events.getNextPageToken();
             } while (pageToken != null);
 
-            LoggingService.logToFile("Downloaded " + existingEventsByHash.size() + " existing events from Google Calendar.");
+            logger.logToFile("Downloaded " + existingEventsByHash.size() + " existing events from Google Calendar.");
             System.out.println("Downloaded " + existingEventsByHash.size() + " existing events from Google Calendar.");
 
 
@@ -133,14 +140,14 @@ public class CalendarApp {
             for (Event eventToDelete : existingEventsByHash.values()) {
                 calendar.events().delete(calendarId, eventToDelete.getId()).execute();
                 deletedCount++;
-                LoggingService.logToFile("Deleted: " + eventToDelete.getSummary() + " | Hash: " + eventToDelete.getExtendedProperties().getPrivate().get("eventHash"));
+                logger.logToFile("Deleted: " + eventToDelete.getSummary() + " | Hash: " + eventToDelete.getExtendedProperties().getPrivate().get("eventHash"));
                 System.out.println("Deleted event: " + eventToDelete.getSummary());
                 Thread.sleep(100);
             }
 
-            LoggingService.logToFile("Synchronization completed.");
+            logger.logToFile("Synchronization completed.");
             System.out.printf("%n=== Ended Synchronization ===%n");
-            LoggingService.logToFile(
+            logger.logToFile(
                     String.format("Summary: Added: %d | Skipped: %d | Deleted: %d%n"
                             , addedCount, skippedCount, deletedCount));
 
@@ -148,11 +155,11 @@ public class CalendarApp {
                     addedCount, skippedCount, deletedCount);
 
         } catch (Exception e) {
-            LoggingService.logErrorToFile("Error while synchronizing the calendar: "+ e.getMessage());
+            logger.logErrorToFile("Error while synchronizing the calendar: "+ e.getMessage());
         }
     }
 
-    private static String generateVEventHash(VEvent vEvent) {
+    private String generateVEventHash(VEvent vEvent) {
         String summary = vEvent.getSummary() != null ? vEvent.getSummary().getValue().trim().toLowerCase() : "";
         long startMillis = vEvent.getDateStart() != null ? vEvent.getDateStart().getValue().getTime() : 0L;
         long endMillis = vEvent.getDateEnd() != null ? vEvent.getDateEnd().getValue().getTime() : 0L;
@@ -175,7 +182,7 @@ public class CalendarApp {
         }
     }
 
-    private static void addSingleEvent(Calendar calendar, String calendarId, VEvent vEvent, String eventHash) throws IOException {
+    private void addSingleEvent(Calendar calendar, String calendarId, VEvent vEvent, String eventHash) throws IOException {
         String summary = vEvent.getSummary() != null ? vEvent.getSummary().getValue() : "Zajęcia PJATK";
         String location = vEvent.getLocation() != null ? vEvent.getLocation().getValue() : "";
 
@@ -196,7 +203,7 @@ public class CalendarApp {
         )));
 
         Event inserted = calendar.events().insert(calendarId, event).execute();
-        LoggingService.logToFile("Added: " + inserted.getSummary() + " | Hash: " + eventHash);
+        logger.logToFile("Added: " + inserted.getSummary() + " | Hash: " + eventHash);
         System.out.println("Dodano: " + inserted.getSummary() + " | Hash: " + eventHash);
     }
 }
