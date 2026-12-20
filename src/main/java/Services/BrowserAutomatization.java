@@ -4,12 +4,14 @@ import Models.SchoolCredentials;
 import com.google.gson.Gson;
 import com.google.gson.stream.JsonReader;
 import com.microsoft.playwright.*;
+import com.microsoft.playwright.options.AriaRole;
+
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class BrowserAutomatization implements PlanDownloader{
-    public static final String URL = "https://planzajec.pjwstk.edu.pl/Logowanie.aspx";
+    public static final String URL = "https://gakko.pjwstk.edu.pl/attendance/my-student-schedule";
     public static final String FILENAME = "SchoolCredentials.json";
     public static SchoolCredentials credentials;
     public Logger logger;
@@ -38,20 +40,23 @@ public class BrowserAutomatization implements PlanDownloader{
             throw new RuntimeException(e);
         }
         try(Playwright playwright = Playwright.create();
-            Browser browser = playwright.chromium().launch()) {
+            Browser browser = playwright.chromium().launch(new BrowserType.LaunchOptions().setHeadless(false))) {
+
             Page page = browser.newPage();
             page.navigate(URL);
-            page.fill("#ContentPlaceHolder1_Login1_UserName", credentials.login);
-            page.fill("#ContentPlaceHolder1_Login1_Password", credentials.password);
-            page.click("#ContentPlaceHolder1_Login1_LoginButton");
-
+            //We need to log in oAuth expired
+            if (!page.url().equals(URL)) {
+                page.fill("#userNameInput", credentials.login);
+                page.fill("#passwordInput", credentials.password);
+                page.click("#submitButton");
+            }
             int retries = 3;
             int attempts = 1;
             int timeout = 5000;
 
             while (retries >= attempts){
                 try{
-                    page.waitForURL("https://planzajec.pjwstk.edu.pl/TwojPlan.aspx", new Page.WaitForURLOptions().setTimeout(timeout));
+                    page.waitForURL(URL, new Page.WaitForURLOptions().setTimeout(timeout));
                     break;
                 } catch (TimeoutError error) {
                     System.out.println("Failed to load URL: " + error.getMessage());
@@ -66,10 +71,12 @@ public class BrowserAutomatization implements PlanDownloader{
                 attempts++;
             }
 
+            Locator downloadButton = page.getByRole(
+                    AriaRole.BUTTON,
+                    new Page.GetByRoleOptions().setName("iCal — cały semestr")
+            );
 
-
-
-            Download download = page.waitForDownload(() -> page.click("#ctl00_ContentPlaceHolder1_DedykowanyPlanStudenta_CalendarICalExportButton_input"));
+            Download download = page.waitForDownload(downloadButton::click);
             Path path = Path.of("plan.ics");
             download.saveAs(path);
         }
